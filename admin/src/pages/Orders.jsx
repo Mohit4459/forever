@@ -54,11 +54,11 @@ const Orders = ({ token }) => {
                 <div>
                   {order.items.map((item, index) => {
                     if (index === order.items.length - 1) {
-                      return <p className='py-0.5' key={index}>{item.name} X {item.quanity} <span>{item.size}</span> </p>
+                      return <p className='py-0.5' key={index}>{item.name} X {item.quantity} <span>{item.size}</span> </p>
 
                     }
                     else {
-                      return <p className='py-0.5' key={index}>{item.name} X {item.quanity} <span>{item.size}</span> </p>
+                      return <p className='py-0.5' key={index}>{item.name} X {item.quantity} <span>{item.size}</span> </p>
                     }
                   })}
 
@@ -77,7 +77,7 @@ const Orders = ({ token }) => {
                 <p>Date : {new Date(order.date).toLocaleDateString()}</p>
                 </div>
                 <p className='text-sm sm:text-[15px]'>{currency}{order.amount}</p>
-                <select onChange={(event)=>statusHandler(event,order._id)} value = {order.status} className='p-2 font-semibold' >
+                <select onChange={(event)=>statusHandler(event,order._id)} value = {order.status} className='p-2 font-semibold cursor-pointer' >
                   <option value="Order Placed">Order Placed</option>
                   <option value="Packing">Packing</option>
                   <option value="Shipped">Shipped</option>
