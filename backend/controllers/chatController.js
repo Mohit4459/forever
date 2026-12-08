@@ -2,6 +2,39 @@
 import { GoogleGenAI } from "@google/genai";
 import productModel from "../models/productModel.js";
 
+const generateWithRetry = async (ai, options, retries = 3) => {
+
+    for (let attempt = 0; attempt < retries; attempt++) {
+
+        try {
+
+            return await ai.models.generateContent(options);
+
+        } catch (error) {
+
+            const status = Number(error.status || error.code);
+
+            const isTemporary =
+                status === 503 ||
+                status === 429 ||
+                error.message?.includes("UNAVAILABLE") ||
+                error.message?.includes("high demand");
+
+            if (!isTemporary || attempt === retries - 1) {
+                throw error;
+            }
+
+            const delay = 2000 * Math.pow(2, attempt);
+
+            console.log(
+                `Gemini busy. Retrying in ${delay / 1000} seconds...`
+            );
+
+            await new Promise(resolve => setTimeout(resolve, delay));
+        }
+    }
+};
+
 const chatMessage = async (req, res) => {
     try {
         const { message } = req.body;
@@ -59,7 +92,7 @@ Customer message:
 ${JSON.stringify(message)}
 `;
 
-        const response = await ai.models.generateContent({
+        const response = await generateWithRetry(ai,{
             model: process.env.GEMINI_MODEL || "gemini-3.5-flash-lite",
             contents: prompt,
             config: {
@@ -196,7 +229,7 @@ Rules:
         let reply = "Here are some products that match your preferences!";
 
         try {
-            const aiReply = await ai.models.generateContent({
+            const aiReply = await generateWithRetry(ai,{
                 model: process.env.GEMINI_MODEL || "gemini-2.5-flash",
                 contents: replyPrompt
             });
@@ -216,13 +249,25 @@ Rules:
         });
 
     } catch (error) {
-        console.error("Chatbot Error:", error.message);
 
-        res.status(500).json({
+    console.error("Chatbot Error:", error.message);
+
+    if (
+        Number(error.status || error.code) === 503 ||
+        error.message?.includes("UNAVAILABLE") ||
+        error.message?.includes("high demand")
+    ) {
+        return res.status(503).json({
             success: false,
-            message: "Something went wrong. Please try again."
+            message: "Our AI assistant is currently busy. Please try again in a moment."
         });
     }
+
+    return res.status(500).json({
+        success: false,
+        message: "Something went wrong. Please try again."
+    });
+}
 };
 
 export { chatMessage };

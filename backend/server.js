@@ -10,6 +10,7 @@ import cartRouter from './routes/cartRoute.js'
 import chatRouter from "./routes/chatRoute.js";
 //App config
 const app = express()
+app.set("trust proxy",1);
 const port = process.env.port || 4000
 connectDB()
 connectCloudinary()
